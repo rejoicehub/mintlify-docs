@@ -1,0 +1,71 @@
+---
+title: 'Shopify Integration'
+description: 'Connect Shopify stores to trigger outbound calls on new orders'
+---
+
+# Shopify Integration
+
+The Shopify integration allows you to connect Shopify stores to the CallIntel platform. It automatically triggers an outbound call to the customer when a new order is created.
+
+## Features
+
+- **Easy Installation**: Standard Shopify OAuth installation flow.
+- **Order Webhooks**: Listens for `orders/create` webhooks.
+- **Automated Calls**: Triggers an outbound call to the customer immediately after an order is placed.
+- **Order Notes**: Updates the Shopify order with notes about the call status (e.g., "Call initiated successfully").
+
+## Setup
+
+### Prerequisites
+
+1.  **Shopify Partner Account**: You need to create a Shopify App in your Partner Dashboard.
+2.  **API Credentials**: Get your API Key and API Secret.
+3.  **Configuration**: Set `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`, and `APP_URL` in your environment variables.
+
+### Installation Flow
+
+1.  **Install URL**:
+    Navigate to `/auth/install?shop={shop_domain}`.
+    
+2.  **OAuth Grant**:
+    The user is redirected to Shopify to approve the app permissions:
+    -   `read_orders`, `write_orders`
+    -   `read_customers`, `write_customers`
+    -   `write_webhooks`, `read_webhooks`
+
+3.  **Callback**:
+    After approval, Shopify redirects back to `/auth/callback`. The app exchanges the code for an access token and registers the webhooks.
+
+## How it Works
+
+1.  **Webhook Trigger**:
+    When a customer places an order, Shopify sends a webhook to `/webhooks/orders/create`.
+
+2.  **Processing**:
+    -   The app verifies the webhook HMAC.
+    -   It extracts customer details (name, phone, email) and order items.
+    -   It adds a note to the Shopify order indicating the call is being initiated.
+
+3.  **Outbound Call**:
+    The app sends a request to the CallIntel `POST /outbound-call` endpoint with the customer's details and order information.
+
+## API Endpoints
+
+### `/auth/install`
+Initiates the installation process.
+-   **Query Param**: `shop` (e.g., `my-store.myshopify.com`)
+
+### `/auth/callback`
+Handles the OAuth callback from Shopify.
+
+### `/webhooks/orders/create`
+The webhook endpoint receiving order creation events.
+
+## Configuration
+
+The integration is configured via `config.py` using environment variables:
+
+-   `SHOPIFY_API_KEY`: Your Shopify App API Key.
+-   `SHOPIFY_API_SECRET`: Your Shopify App API Secret.
+-   `APP_URL`: The public URL of your application (must be HTTPS).
+-   `OUTBOUND_API_KEY`: API Key for the CallIntel outbound call endpoint.

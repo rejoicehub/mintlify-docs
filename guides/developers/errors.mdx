@@ -1,0 +1,73 @@
+---
+title: "Errors & retries"
+description: "Error responses, request IDs for support, retry behavior, and idempotency guidance."
+---
+
+## Error responses
+
+Non-2xx responses return a JSON body with a human-readable message:
+
+```json
+{ "detail": "phone number not found" }
+```
+
+Validation errors (`422`) include the offending fields:
+
+```json
+{
+  "detail": [
+    { "loc": ["body", "to_number"], "msg": "field required", "type": "value_error.missing" }
+  ]
+}
+```
+
+## Status codes
+
+| Status | Meaning | What to do |
+|---|---|---|
+| `400` | Bad request | Fix the request shape. |
+| `401` | Unauthenticated | Check your API key / token. |
+| `403` | Wrong org | The `org_id` in the path isn't yours. |
+| `404` | Not found | The resource doesn't exist (or isn't in your org). |
+| `409` | Conflict | E.g. the number is already taken — retry with a different value. |
+| `422` | Validation error | Inspect `detail[]` for the bad fields. |
+| `429` | Rate limited | Back off; see [Rate limits](/guides/developers/rate-limits). |
+| `5xx` | Server error | Transient — safe to retry idempotent reads. |
+
+## Request IDs
+
+Every response carries an `X-Request-Id` header. The SDKs surface it on the
+error object (`requestId` / `request_id`). **Include it when you contact
+support** — it pins the exact request in our logs.
+
+```ts
+try {
+  await callintel.calls.get("missing");
+} catch (err) {
+  if (err instanceof CallIntelApiError) {
+    console.error(err.status, err.requestId, err.body);
+  }
+}
+```
+
+## Retries
+
+The SDKs retry transient failures (`408`, `425`, `429`, `5xx`) with exponential
+backoff — 3 attempts, 30s timeout, both configurable.
+
+## Idempotency
+
+<Warning>
+  An `Idempotency-Key` request header is **not yet supported**. Until it ships,
+  the SDKs' automatic retries apply to writes too — a retried `placePhoneCall`
+  could place the call more than once.
+</Warning>
+
+For exactly-once side effects today:
+
+- Disable retries on the mutating call (`retries: 0` / `retries=0`) and retry
+  yourself only after confirming the previous attempt didn't succeed, **or**
+- De-duplicate on your side using your own request key before calling.
+
+First-class idempotency keys are on the roadmap; this page will be updated when
+they land.

@@ -1,0 +1,121 @@
+---
+title: "Python SDK"
+description: "callintel — the official Python client for the CallIntel API, with sync and async support."
+---
+
+`callintel` is a thin, hand-written wrapper around `httpx`. It requires
+Python 3.10+ and ships both a sync and an async client.
+
+## Install
+
+<CodeGroup>
+```bash pip
+pip install callintel
+```
+```bash uv
+uv add callintel
+```
+</CodeGroup>
+
+## Quickstart
+
+```python
+from callintel import CallIntelClient
+
+cli = CallIntelClient(
+    api_key="ci_sk_...",          # or token="<jwt>"
+    org_id="00000000-0000-...",
+    # base_url="https://api.callintel.io",  # optional override
+    # timeout=30.0,                         # optional
+    # retries=3,                            # optional
+)
+
+agents = cli.agents.list()
+
+call = cli.calls.place_phone_call(
+    agent_id=agents[0]["id"],
+    to_number="+15551234567",
+)
+print("Started call", call["call_id"])
+```
+
+The client is also a context manager:
+
+```python
+with CallIntelClient(api_key="ci_sk_...", org_id="...") as cli:
+    cli.agents.list()
+```
+
+## Async client
+
+```python
+import asyncio
+from callintel import AsyncCallIntelClient
+
+async def main() -> None:
+    async with AsyncCallIntelClient(api_key="ci_sk_...", org_id="...") as c:
+        agents = await c.agents.list()
+        print(agents)
+
+asyncio.run(main())
+```
+
+Mirrors the sync client 1:1, built on `httpx.AsyncClient` — drop it into
+FastAPI, Quart, or any asyncio loop.
+
+## Errors
+
+```python
+from callintel import CallIntelAPIError, CallIntelClient
+
+cli = CallIntelClient(api_key="ci_sk_...", org_id="...")
+try:
+    cli.agents.get("missing")
+except CallIntelAPIError as exc:
+    print(exc.status, exc.body, exc.request_id)
+```
+
+## Stream live call events
+
+```python
+from callintel import AsyncCallIntelClient, stream_call_events
+
+async with AsyncCallIntelClient(api_key="ci_sk_...", org_id="...") as c:
+    async for ev in stream_call_events(c, call_id="abc"):
+        if ev["event"] == "transcript":
+            print(ev["data"])
+        if ev["event"] == "end":
+            break
+```
+
+## Verify webhooks
+
+```python
+from fastapi import FastAPI, Request, HTTPException
+from callintel import verify_webhook_signature
+
+app = FastAPI()
+
+@app.post("/callintel/webhook")
+async def hook(request: Request) -> dict:
+    body = await request.body()
+    sig = request.headers.get("X-CallIntel-Signature")
+    if not verify_webhook_signature(body, sig, "whsec_..."):
+        raise HTTPException(status_code=401)
+    return {"ok": True}
+```
+
+Constant-time (`hmac.compare_digest`) with a 5-minute replay window. Accepts
+`bytes` or `str`.
+
+<Warning>
+  The client retries transient failures (`408`, `425`, `429`, `5xx`) on all
+  methods, including POSTs. For exactly-once side effects like placing a call,
+  pass `retries=0` and handle retries yourself until
+  [idempotency keys](/guides/developers/errors) land.
+</Warning>
+
+## Reference
+
+- PyPI: [`callintel`](https://pypi.org/project/callintel/)
+- Source: [`packages/sdk-py`](https://github.com/rejoicehub/callintel/tree/main/packages/sdk-py)

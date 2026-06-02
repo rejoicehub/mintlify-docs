@@ -1,0 +1,147 @@
+---
+title: "API playground"
+description: "Try the CallIntel API live. Every endpoint below renders an interactive try-it form populated from the OpenAPI spec."
+---
+
+The pages on this site are generated from the same OpenAPI 3.1 document that ships with each release — [`openapi.json`](/api-reference/openapi.json). Every endpoint page includes a runnable form: pick the environment (production or local), paste your API key, fill in the parameters, and send the request from your browser.
+
+## Before you start
+
+<Steps>
+  <Step title="Get an API key">
+    Open the dashboard, go to **Settings → API keys**, click **Create key**, and copy the value. It is shown exactly once. Keys are org-scoped — they can only read and write the org they were issued for.
+  </Step>
+  <Step title="Note your org id">
+    Every public endpoint is rooted at `/api/v1/orgs/{org_id}/`. You can find your org id in the dashboard URL (`/orgs/{org_id}/...`) or by calling `GET /api/v1/me` after signing in.
+  </Step>
+  <Step title="Pick a base URL">
+    The spec ships two servers. Pick **Production** (`https://api.callintel.io`) for hosted, or **Local dev** (`http://localhost:8000`) if you are running the stack yourself.
+  </Step>
+</Steps>
+
+## Authenticate
+
+CallIntel accepts two credential types — API keys for backends, user JWTs for browser apps. Both are passed as headers.
+
+<CodeGroup>
+
+```bash API key
+curl https://api.callintel.io/api/v1/orgs/$ORG_ID/agents \
+  -H "X-API-Key: ci_sk_********"
+```
+
+```bash User JWT
+curl https://api.callintel.io/api/v1/orgs/$ORG_ID/agents \
+  -H "Authorization: Bearer $JWT"
+```
+
+</CodeGroup>
+
+If a request carries both, the JWT wins. See [Authentication](/api-reference/introduction#authentication) for the full rules.
+
+## Common starting points
+
+The endpoints below cover the things most teams want to do first. Each card opens the interactive form.
+
+<CardGroup cols={2}>
+  <Card title="Create an agent" icon="robot" href="/api-reference/endpoint/agents-create">
+    `POST /api/v1/orgs/{org_id}/agents` — compose a pipeline, prompt, and tool bindings.
+  </Card>
+  <Card title="List agents" icon="list" href="/api-reference/endpoint/agents-list">
+    `GET /api/v1/orgs/{org_id}/agents` — paginate the agents in your org.
+  </Card>
+  <Card title="Place a test call" icon="phone" href="/api-reference/endpoint/calls-test-call">
+    `POST /api/v1/orgs/{org_id}/calls/test-call` — launch a browser-driven WebRTC test call against an agent.
+  </Card>
+  <Card title="List calls" icon="phone-volume" href="/api-reference/endpoint/calls-list">
+    `GET /api/v1/orgs/{org_id}/calls` — paginate completed and in-progress calls with filters.
+  </Card>
+  <Card title="Get a call" icon="circle-info" href="/api-reference/endpoint/calls-get">
+    `GET /api/v1/orgs/{org_id}/calls/{call_id}` — fetch transcript, outcome, and per-component cost.
+  </Card>
+  <Card title="Create a campaign" icon="bullhorn" href="/api-reference/endpoint/campaigns-create">
+    `POST /api/v1/orgs/{org_id}/campaigns` — schedule a bulk outbound run with a recipient list.
+  </Card>
+  <Card title="List MCP connectors" icon="plug" href="/api-reference/endpoint/mcp-connectors-list">
+    `GET /api/v1/orgs/{org_id}/mcp-connector-configs` — see which tools agents in this org can use.
+  </Card>
+  <Card title="Create a webhook" icon="bell" href="/api-reference/endpoint/webhooks-create">
+    `POST /api/v1/orgs/{org_id}/webhooks` — receive call lifecycle and outcome events on your servers.
+  </Card>
+  <Card title="Create an API key" icon="key" href="/api-reference/endpoint/api-keys-create">
+    `POST /api/v1/orgs/{org_id}/api-keys` — issue a new credential. Shown once, stored hashed.
+  </Card>
+  <Card title="List invoices" icon="file-invoice" href="/api-reference/endpoint/invoices-list">
+    `GET /api/v1/orgs/{org_id}/invoices` — your billing history with USD and INR totals.
+  </Card>
+  <Card title="Cost summary" icon="chart-pie" href="/api-reference/endpoint/cost-summary">
+    `GET /api/v1/orgs/{org_id}/cost/summary` — month-to-date spend, broken down by component.
+  </Card>
+  <Card title="List pipelines" icon="diagram-project" href="/api-reference/endpoint/pipelines-list">
+    `GET /api/v1/orgs/{org_id}/pipelines` — the STT + LLM + TTS combinations available to your org.
+  </Card>
+</CardGroup>
+
+## A quick end-to-end recipe
+
+The minimum viable round-trip: list your pipelines, create an agent on one of them, and start a test call.
+
+<CodeGroup>
+
+```bash 1. List pipelines
+curl https://api.callintel.io/api/v1/orgs/$ORG_ID/pipelines \
+  -H "X-API-Key: $CI_KEY"
+```
+
+```bash 2. Create an agent
+curl https://api.callintel.io/api/v1/orgs/$ORG_ID/agents \
+  -H "X-API-Key: $CI_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Reception bot",
+    "pipeline_id": "<paste pipeline_id from step 1>",
+    "system_prompt": "You answer calls for Acme. Be brief, warm, and helpful.",
+    "voice": "alloy",
+    "language": "en"
+  }'
+```
+
+```bash 3. Start a test call
+curl https://api.callintel.io/api/v1/orgs/$ORG_ID/calls/test-call \
+  -H "X-API-Key: $CI_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"agent_id": "<agent_id from step 2>"}'
+```
+
+</CodeGroup>
+
+The third response carries a LiveKit room token. The dashboard does this for you when you click **Test call** on an agent — see the [first-call tutorial](/guides/getting-started/your-first-call) for the browser flow.
+
+## Rate limits, errors, versioning
+
+All three are documented once on the [introduction page](/api-reference/introduction#rate-limits) so each endpoint stays focused on its own contract. The short version:
+
+- API keys: 60 rpm. JWTs: 300 rpm. `429` carries `Retry-After`.
+- Errors are JSON with `error.code`, `error.message`, and `error.request_id`.
+- Major versions live in the URL. Additive changes ship in-place.
+
+## Generate a client
+
+If you would rather not hand-roll requests, generate a typed client from the same spec:
+
+<CodeGroup>
+
+```bash TypeScript
+npx openapi-typescript https://api.callintel.io/api-reference/openapi.json \
+  -o callintel.d.ts
+```
+
+```bash Python
+pip install openapi-python-client
+openapi-python-client generate \
+  --url https://api.callintel.io/api-reference/openapi.json
+```
+
+</CodeGroup>
+
+Official SDKs (`@callintel/sdk` and `pip install callintel`) ship in v1.1.

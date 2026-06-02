@@ -1,0 +1,52 @@
+---
+title: "Knowledge bases"
+description: "Give agents your content so they answer from your documents, FAQs, and policies instead of guessing."
+---
+
+A **knowledge base** is a collection of your content — product docs, FAQs,
+policies, scripts — that an agent can search during a call to ground its
+answers. Instead of relying only on the model's training, the agent retrieves
+the most relevant passages from your knowledge base and answers from them.
+
+## How it works
+
+1. **Create** a knowledge base for an org.
+2. **Add documents** (text or files) to it.
+3. **Attach** the knowledge base to one or more agents.
+4. During a call, the agent retrieves relevant chunks and uses them to answer.
+
+## Manage from the API or an SDK
+
+<CodeGroup>
+```ts TypeScript
+const kb = await callintel.knowledgeBases.create({ name: "Support FAQ" });
+await callintel.knowledgeBases.addDocument(kb.id, {
+  title: "Refund policy",
+  content: "Refunds are processed within 5 business days...",
+});
+await callintel.knowledgeBases.attachToAgent(kb.id, agentId);
+```
+```python Python
+kb = cli.knowledge_bases.create(name="Support FAQ")
+cli.knowledge_bases.add_document(
+    kb["id"],
+    title="Refund policy",
+    content="Refunds are processed within 5 business days...",
+)
+cli.knowledge_bases.attach_to_agent(kb["id"], agent_id)
+```
+</CodeGroup>
+
+## Tips
+
+- Keep documents focused — one topic per document retrieves more cleanly.
+- Put the exact phrasing customers use into the content, so retrieval matches
+  real questions.
+- Re-attach is idempotent; attaching the same KB to an agent twice is safe.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Agents" icon="robot" href="/guides/core-concepts/agents" />
+  <Card title="SDKs" icon="code" href="/guides/developers/sdks" />
+</CardGroup>

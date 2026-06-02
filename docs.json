@@ -1,34 +1,187 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
-  "name": "Mintlify Starter Kit",
+  "name": "Call Intel",
+  "description": "Multi-tenant voice AI platform. Build agents, run campaigns, and monitor cost and quality in real time.",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#0066ff",
+    "light": "#3385ff",
+    "dark": "#0052cc"
+  },
+  "seo": {
+    "metatags": {
+      "og:site_name": "Call Intel",
+      "og:type": "website",
+      "og:image": "https://callintel.io/og-image.png",
+      "twitter:card": "summary_large_image",
+      "twitter:site": "@callintel",
+      "twitter:image": "https://callintel.io/og-image.png"
+    }
   },
   "favicon": "/favicon.svg",
+  "openapi": "/api-reference/openapi.json",
   "navigation": {
-    "pages": [
+    "tabs": [
       {
-        "group": "Getting Started",
-        "pages": [
-          "index",
-          "quickstart"
+        "tab": "Guides",
+        "groups": [
+          {
+            "group": "Getting started",
+            "pages": [
+              "index",
+              "guides/getting-started/your-first-call",
+              "quickstart",
+              "guides/getting-started/quickstart",
+              "guides/getting-started/docker-setup",
+              "guides/getting-started/configuration"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "guides/core-concepts/architecture",
+              "guides/core-concepts/agents",
+              "guides/core-concepts/calling",
+              "guides/core-concepts/knowledge-base"
+            ]
+          },
+          {
+            "group": "Admin Dashboard",
+            "pages": ["guides/admin/super-admin-dashboard"]
+          },
+          {
+            "group": "Organization",
+            "pages": [
+              "guides/organization/org-admin-dashboard",
+              "guides/organization/billing-and-credits"
+            ]
+          },
+          {
+            "group": "Services",
+            "pages": ["guides/services/overview"]
+          },
+          {
+            "group": "Integrations",
+            "pages": ["guides/integrations/overview", "guides/integrations/gmail"]
+          },
+          {
+            "group": "AI Models",
+            "pages": [
+              "guides/integrations/ai-models/overview",
+              "guides/integrations/ai-models/openai",
+              "guides/integrations/ai-models/gemini",
+              "guides/integrations/ai-models/speech-to-text",
+              "guides/integrations/ai-models/text-to-speech",
+              "guides/integrations/ai-models/speaker-identification"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Developers",
+        "groups": [
+          {
+            "group": "Get started",
+            "pages": [
+              "guides/developers/overview",
+              "guides/developers/authentication",
+              "guides/developers/api-keys"
+            ]
+          },
+          {
+            "group": "SDKs",
+            "pages": [
+              "guides/developers/sdks",
+              "guides/developers/sdk-typescript",
+              "guides/developers/sdk-python"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": ["guides/developers/rate-limits", "guides/developers/errors"]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "API Documentation",
+            "pages": ["api-reference/introduction", "api-reference/playground"]
+          },
+          {
+            "group": "Agents",
+            "pages": ["api-reference/endpoint/agents-list", "api-reference/endpoint/agents-create"]
+          },
+          {
+            "group": "Calls",
+            "pages": [
+              "api-reference/endpoint/calls-test-call",
+              "api-reference/endpoint/calls-list",
+              "api-reference/endpoint/calls-get"
+            ]
+          },
+          {
+            "group": "Campaigns",
+            "pages": ["api-reference/endpoint/campaigns-create"]
+          },
+          {
+            "group": "Integrations",
+            "pages": ["api-reference/endpoint/mcp-connectors-list"]
+          },
+          {
+            "group": "Webhooks",
+            "pages": ["api-reference/endpoint/webhooks-create"]
+          },
+          {
+            "group": "Billing",
+            "pages": ["api-reference/endpoint/invoices-list", "api-reference/endpoint/cost-summary"]
+          },
+          {
+            "group": "Platform",
+            "pages": [
+              "api-reference/endpoint/pipelines-list",
+              "api-reference/endpoint/api-keys-create"
+            ]
+          },
+          {
+            "group": "Legacy",
+            "pages": [
+              "api-reference/endpoint/outbound-call",
+              "api-reference/endpoint/schedule-batch",
+              "api-reference/endpoint/get-scheduled-call",
+              "api-reference/endpoint/update-scheduled-call",
+              "api-reference/endpoint/delete-scheduled-call",
+              "api-reference/endpoint/voice-webhook"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Webhooks",
+        "groups": [
+          {
+            "group": "Webhooks",
+            "pages": ["guides/webhooks/overview"]
+          }
+        ]
+      },
+      {
+        "tab": "Resources",
+        "groups": [
+          {
+            "group": "Resources",
+            "pages": ["resources"]
+          }
         ]
       }
     ],
     "global": {
       "anchors": [
         {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
+          "anchor": "GitHub",
+          "href": "https://github.com/rejoicehub/callintel",
+          "icon": "github"
         }
       ]
     }
@@ -40,33 +193,30 @@
   "navbar": {
     "links": [
       {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
+        "label": "Community",
+        "href": "https://discord.gg/Mx6Q8VyU"
+      },
+      {
+        "label": "GitHub",
+        "href": "https://github.com/rejoicehub/callintel"
+      },
+      {
+        "label": "Contact",
+        "href": "https://callintel.io/contact-us"
       }
     ],
     "primary": {
       "type": "button",
-      "label": "Dashboard",
-      "href": "https://app.mintlify.com"
+      "label": "Get Started",
+      "href": "https://platform.callintel.io/sign-in"
     }
   },
   "contextual": {
-    "options": [
-      "copy",
-      "view",
-      "chatgpt",
-      "claude",
-      "perplexity",
-      "mcp",
-      "cursor",
-      "vscode"
-    ]
+    "options": ["copy", "view", "chatgpt", "claude", "perplexity", "mcp", "cursor", "vscode"]
   },
   "footer": {
     "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
+      "github": "https://github.com/rejoicehub/callintel"
     }
   }
 }

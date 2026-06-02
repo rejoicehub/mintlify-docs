@@ -1,0 +1,99 @@
+---
+title: "Developers overview"
+description: "Build on top of CallIntel — programmatic agents, calls, campaigns, knowledge bases, and webhooks over a versioned REST API with official TypeScript and Python SDKs."
+---
+
+CallIntel exposes a versioned REST API so your own apps and backends can create
+agents, place calls, run campaigns, manage knowledge bases, and receive events —
+the same surface the dashboard uses.
+
+## The shape of the API
+
+Every org-facing endpoint lives under a single, org-scoped, versioned prefix:
+
+```
+https://api.callintel.io/api/v1/orgs/{org_id}/...
+```
+
+- **Versioned** — breaking changes ship under a new path (`/api/v2`); `/api/v1`
+  keeps working.
+- **Org-scoped** — your `org_id` appears in every path and is isolated by
+  row-level security. You can only ever read or write your own org's data.
+- **JSON** — request and response bodies are JSON. Money is always returned in
+  **INR** on org endpoints.
+
+## Authenticate
+
+Two credential types, one header each:
+
+| Credential | Header | Use it for |
+|---|---|---|
+| **API key** (`ci_sk_…`) | `X-API-Key: <key>` | Servers, CI, automations, agents |
+| **Session JWT** | `Authorization: Bearer <jwt>` | Browser sessions relayed from the dashboard |
+
+Create an API key in the dashboard under **Settings → API keys**, then:
+
+```bash
+curl https://api.callintel.io/api/v1/orgs/$ORG_ID/agents \
+  -H "X-API-Key: $CALLINTEL_API_KEY"
+```
+
+See [Authentication](/guides/developers/authentication) for the full flow.
+
+## Use an SDK
+
+Official, hand-written SDKs wrap the API with retries, typed resources, live
+event streaming, and webhook-signature verification.
+
+<CodeGroup>
+```bash TypeScript
+npm install @callintel/sdk
+```
+```bash Python
+pip install callintel
+```
+</CodeGroup>
+
+```ts
+import { CallIntelClient } from "@callintel/sdk";
+
+const callintel = new CallIntelClient({
+  apiKey: process.env.CALLINTEL_API_KEY!,
+  orgId: process.env.CALLINTEL_ORG_ID!,
+});
+
+const agents = await callintel.agents.list();
+const call = await callintel.calls.placePhoneCall({
+  agentId: agents[0].id,
+  toNumber: "+15551234567",
+});
+```
+
+Pick your language: [TypeScript SDK](/guides/developers/sdk-typescript) ·
+[Python SDK](/guides/developers/sdk-python).
+
+## What you can build
+
+<CardGroup cols={2}>
+  <Card title="Outbound calling" icon="phone-arrow-up-right">
+    Place agent calls programmatically and stream live transcript events.
+  </Card>
+  <Card title="Campaigns" icon="users">
+    Upload recipients and run bulk dial campaigns from your own workflows.
+  </Card>
+  <Card title="Knowledge bases" icon="book">
+    Create and attach knowledge so agents answer from your content.
+  </Card>
+  <Card title="Webhooks" icon="webhook">
+    Receive signed events for call lifecycle, outcomes, and delivery.
+  </Card>
+</CardGroup>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="key" href="/guides/developers/authentication" />
+  <Card title="API keys" icon="lock" href="/guides/developers/api-keys" />
+  <Card title="Rate limits" icon="gauge-high" href="/guides/developers/rate-limits" />
+  <Card title="Errors & retries" icon="triangle-exclamation" href="/guides/developers/errors" />
+</CardGroup>

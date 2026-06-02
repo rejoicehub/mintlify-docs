@@ -1,0 +1,145 @@
+---
+title: "Quick Start"
+description: "Learn how to set up your first AI voice agent with CallIntel. Follow our step-by-step guide to get up and running quickly."
+---
+
+## Prerequisites
+
+- Python 3.8+
+- Docker and Docker Compose (optional, for full deployment)
+- API keys for your preferred AI provider (Gemini, OpenAI, etc.)
+- Twilio/Plivo account for phone numbers
+- Supabase account for data persistence
+
+## 1. Clone and Setup
+
+```bash
+git clone <your-repo-url>
+cd callintel-livekit
+cp .env.example .env
+```
+
+## 2. Configure Environment Variables
+
+Edit `.env` with your credentials:
+
+```env
+# AI Provider
+GEMINI_API_KEY=your_gemini_key
+OPENAI_API_KEY=your_openai_key
+
+# Telephony
+TWILIO_ACCOUNT_ID=your_twilio_sid
+TWILIO_AUTH_TOKEN=your_twilio_token
+
+# Database
+SUPABASE_URL=your_supabase_url
+SUPABASE_KEY=your_supabase_key
+
+# Server
+SERVER_DOMAIN=your_domain.com
+PORT=8010
+Environment=local
+```
+
+## 3. Install Dependencies
+
+```bash
+pip install -r requirments/requirements-app.txt
+```
+
+## 4. Initialize Database
+
+```python
+from Service.Supabase import get_supabase_client
+
+supabase = get_supabase_client()
+# Tables will be auto-created on first run
+```
+
+## 5. Start the Server
+
+```bash
+python app.py
+```
+
+The API will be available at `https://py.callai.rejoicehub.com`
+
+## 6. Create Your First Agent
+
+```bash
+curl -X POST https://py.callai.rejoicehub.com/api/agents \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "My First Agent",
+    "initial_message": "Hello! How can I help you today?",
+    "ai_provider": "gemini",
+    "voice_provider": "twilio"
+  }'
+```
+
+## 7. Make Your First Call
+
+```bash
+curl -X POST https://py.callai.rejoicehub.com/api/calls \
+  -H "Content-Type: application/json" \
+  -d '{
+    "agent_id": "agent-id-from-previous-step",
+    "to_phone": "+1234567890",
+    "from_phone": "+0987654321"
+  }'
+```
+
+## Next Steps
+
+<Columns cols={2}>
+  <Card
+    title="Docker Deployment"
+    icon="docker"
+    href="/guides/getting-started/docker-setup"
+  >
+    Deploy with Docker Compose for production use.
+  </Card>
+  <Card
+    title="Configuration"
+    icon="sliders"
+    href="/guides/getting-started/configuration"
+  >
+    Learn about all configuration options.
+  </Card>
+  <Card
+    title="API Reference"
+    icon="terminal"
+    href="/api-reference/introduction"
+  >
+    Explore all available endpoints.
+  </Card>
+  <Card
+    title="Agent Setup"
+    icon="brain"
+    href="/guides/core-concepts/agents"
+  >
+    Create advanced agents with custom prompts.
+  </Card>
+</Columns>
+
+## Troubleshooting
+
+### Port Already in Use
+```bash
+lsof -i :8010  # Find what's using the port
+kill -9 <PID>   # Kill the process
+```
+
+### Import Errors
+```bash
+pip install --upgrade pip
+pip install -r requirments/requirements-app.txt --force-reinstall
+```
+
+### Supabase Connection Failed
+- Verify your `SUPABASE_URL` and `SUPABASE_KEY` are correct
+- Check your Supabase project is active
+- Ensure network connectivity to Supabase
+
+Need help? Check our [errors & retries guide](/guides/developers/errors) or contact support.

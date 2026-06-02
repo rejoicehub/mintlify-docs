@@ -1,0 +1,60 @@
+---
+title: "Rate limits"
+description: "How CallIntel rate-limits API requests, what headers you get back, and how to handle 429s."
+---
+
+The API is rate-limited per credential to keep the platform responsive. Limits
+are applied as a rolling per-minute window.
+
+## Limits by credential
+
+| Credential | Limit |
+|---|---|
+| API key (`X-API-Key`) | **60 requests / minute** |
+| Session JWT (`Authorization: Bearer`) | **300 requests / minute** |
+| Unauthenticated | **30 requests / minute** |
+
+Some endpoints set their own tighter or looser per-route limits; those override
+the defaults above.
+
+## Response headers
+
+Every response carries your current budget:
+
+| Header | Meaning |
+|---|---|
+| `X-RateLimit-Limit` | Requests allowed in the window. |
+| `X-RateLimit-Remaining` | Requests left in the current window. |
+| `X-RateLimit-Reset` | Unix seconds when the window resets. |
+
+## When you exceed the limit
+
+You get `429 Too Many Requests` with a `Retry-After` header (seconds to wait):
+
+```http
+HTTP/1.1 429 Too Many Requests
+Retry-After: 12
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 0
+```
+
+## Handling 429s
+
+Both SDKs already retry `429` automatically with exponential backoff and honor
+`Retry-After`. If you call the API directly, back off and retry:
+
+```python
+import time, httpx
+
+def get(url, headers):
+    while True:
+        r = httpx.get(url, headers=headers)
+        if r.status_code != 429:
+            return r
+        time.sleep(int(r.headers.get("Retry-After", "1")))
+```
+
+<Tip>
+  Need higher limits for a production workload? Contact us — per-org limits can
+  be raised on your plan.
+</Tip>

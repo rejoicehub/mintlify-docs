@@ -1,0 +1,62 @@
+---
+title: "SDKs"
+description: "Official CallIntel client SDKs for TypeScript and Python."
+---
+
+CallIntel ships official, hand-written SDKs that wrap the public API with typed
+resources, automatic retries, live event streaming, and webhook-signature
+verification. No code generation — they're small and readable.
+
+<CardGroup cols={2}>
+  <Card title="TypeScript / JavaScript" icon="js" href="/guides/developers/sdk-typescript">
+    `@callintel/sdk` — Node 18+ and modern browsers. Zero runtime deps.
+  </Card>
+  <Card title="Python" icon="python" href="/guides/developers/sdk-python">
+    `callintel` — Python 3.10+. Sync and async clients.
+  </Card>
+</CardGroup>
+
+## Install
+
+<CodeGroup>
+```bash npm
+npm install @callintel/sdk
+```
+```bash pnpm
+pnpm add @callintel/sdk
+```
+```bash pip
+pip install callintel
+```
+```bash uv
+uv add callintel
+```
+</CodeGroup>
+
+## Both SDKs cover the same surface
+
+| Resource | Methods |
+|---|---|
+| `agents` | `list`, `get`, `create`, `update`, `delete` |
+| `calls` | `list`, `get`, `placePhoneCall` / `place_phone_call`, `transcriptUrl` / `transcript_url`, `summary` |
+| `campaigns` | `list`, `get`, `create`, `pause`, `resume`, `cancel`, `recipients` |
+| `webhooks` | `list`, `create`, `update`, `delete`, `test`, `deliveries` |
+| `knowledgeBases` / `knowledge_bases` | `list`, `get`, `create`, `addDocument` / `add_document`, `attachToAgent` / `attach_to_agent` |
+
+Plus helpers shared by both: **live call-event streaming** and
+**webhook-signature verification**.
+
+## Shared behavior
+
+- **Auth** — pass an API key (`X-API-Key`) or a session JWT (`Authorization:
+  Bearer`). See [Authentication](/guides/developers/authentication).
+- **Retries** — transient failures (`408`, `425`, `429`, `5xx`) retry with
+  exponential backoff. Defaults: 3 retries, 30s timeout, both overridable.
+- **Errors** — non-2xx throws `CallIntelApiError` (TS) /
+  `CallIntelAPIError` (Py) exposing `status`, `body`, and `requestId`. See
+  [Errors & retries](/guides/developers/errors).
+
+## Versioning
+
+Both SDKs follow semver and are released independently. See the
+[release notes on GitHub](https://github.com/rejoicehub/callintel/releases).

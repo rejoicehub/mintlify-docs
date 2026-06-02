@@ -1,0 +1,72 @@
+---
+title: "Tools & integrations"
+description: "How CallIntel agents take action in the outside world — via Model Context Protocol (MCP) connectors."
+---
+
+CallIntel agents can do more than talk. They can read your calendar, file a CRM update, send an SMS confirmation, or call your own HTTP endpoint — all without leaving the call. We expose every integration as a **tool**, and tools are powered by the **Model Context Protocol (MCP)**.
+
+## What is a tool?
+
+A tool is a typed function the agent can invoke during, before, or after a call. The platform-admin team curates a **catalog** of connectors; you, as an org admin, choose which to bind to each agent and supply your own credentials.
+
+Common connector families:
+
+- **Email & calendar** — Gmail, Google Calendar, Microsoft 365.
+- **CRMs** — HubSpot, Salesforce, Pipedrive, Zoho.
+- **SMS & messaging** — Twilio SMS, Plivo SMS, generic webhooks.
+- **Internal HTTP** — your own services behind a signed request.
+- **Knowledge** — vector-store lookups, Notion, Google Drive.
+
+The catalog is configured per environment by the platform-admin team and surfaces in **Tools → Catalog** in the org dashboard. If you don't see a connector you need, file a request — adding one is a small change in the shared connector library, not a code deploy of your stack.
+
+## Trigger phases
+
+Each binding declares **when** the tool fires:
+
+- **Pre-call** — runs before the audio session opens. Useful for fetching context, preloading the agent's knowledge.
+- **During-call** — registered with the LLM as a function the agent can decide to call mid-conversation.
+- **Post-call** — fires after the call ends, gated by an outcome rule (e.g. "only when the call was qualified-as-lead").
+
+## How invocations are tracked
+
+Every invocation — success or failure — writes a row to the `mcp_invocations` ledger. The row is immutable. Failed invocations land with `status='failed'` and `actual_cost_usd=0` (unless the provider charged anyway). The dashboard surfaces this in two places:
+
+- The **live test-call** view streams invocations as they happen.
+- The **Tools → Invocations** tab gives you a searchable log per agent.
+
+## Sandboxing
+
+Tool invocations don't run in the voice-worker. They run in a dedicated **MCP executor** service that:
+
+- Enforces a URL allowlist per connector.
+- Caps payload size and request duration.
+- Rate-limits per org so a runaway agent can't melt a downstream system.
+- Encrypts every OAuth token with the platform KMS at rest.
+
+## Credentials
+
+Connectors that need OAuth (Gmail, Calendar, HubSpot, etc.) walk you through the OAuth dance the first time you bind one. Connectors that take static API keys store those keys KMS-encrypted in `mcp_connector_bindings`. Credentials are never logged, never returned in API responses, and never visible to platform admins.
+
+## Adding a custom integration
+
+If the catalog doesn't have what you need:
+
+1. **Quick path** — bind the **Generic HTTP** connector to your own endpoint, signed with HMAC over the request body.
+2. **Curated path** — request a new connector via support. Connectors live in `packages/shared-py/.../mcp/connectors/` and are written once for the platform.
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Gmail integration" icon="envelope" href="/guides/integrations/gmail">
+    Concrete walkthrough of an OAuth-based tool binding.
+  </Card>
+  <Card title="AI models" icon="brain" href="/guides/integrations/ai-models/overview">
+    Which STT, LLM, and TTS providers are available.
+  </Card>
+  <Card title="Webhooks" icon="bell" href="/guides/webhooks/overview">
+    Subscribe to call lifecycle events from your own systems.
+  </Card>
+  <Card title="API reference" icon="code" href="/api-reference/introduction">
+    Bind connectors and inspect invocations programmatically.
+  </Card>
+</CardGroup>

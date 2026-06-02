@@ -1,0 +1,120 @@
+---
+title: "Architecture"
+description: "How CallIntel splits a voice AI platform into a control plane, a data plane, and a dedicated MCP runtime."
+---
+
+CallIntel is built as a small set of independently-deployable services that together form a multi-tenant voice AI platform. The split is deliberate: the **control plane** owns configuration and money, the **data plane** owns audio, and the **MCP executor** owns tool invocations. Each can scale, fail, and be reasoned about on its own.
+
+## The big picture
+
+```
+                  ┌──────────────────────────┐
+                  │       apps/web           │
+                  │  Next.js 15 dashboard    │
+                  └────────────┬─────────────┘
+                               │ (Supabase JWT)
+                               ▼
+┌─────────────────────────────────────────────────────────┐
+│                       apps/api                          │
+│        FastAPI control plane — admin, billing, RLS      │
+│  • org / agent / pipeline CRUD                          │
+│  • markup resolver + invoice rendering                  │
+│  • Celery: post-call dispatch, view refresh, recon      │
+└──────┬──────────────────┬────────────────┬──────────────┘
+       │ runtime API      │ Celery + Redis │ Postgres + RLS
+       │                  ▼                ▼
+       │           ┌────────────┐   ┌──────────────────┐
+       │           │  Celery    │   │  Self-hosted     │
+       │           │  workers   │   │  Supabase        │
+       │           └────────────┘   │  (Postgres,      │
+       │                            │   GoTrue, Storage│
+       ▼                            │   Realtime)      │
+┌──────────────────────────┐        └──────────────────┘
+│   apps/voice-worker      │                ▲
+│   Pipecat data plane     │                │
+│  STT → LLM → TTS / STS   │     mcp/invoke │
+│  LiveKit + SIP transport │ ◄──────────────┤
+└──────────┬───────────────┘                │
+           │ usage events (Redis Stream)    │
+           ▼                                │
+┌──────────────────────────┐                │
+│   apps/mcp-executor      │ ◄──────────────┘
+│   Sandboxed MCP runtime  │
+│   writes mcp_invocations │
+└──────────────────────────┘
+```
+
+## Control plane — `apps/api`
+
+A FastAPI service that:
+
+- Exposes the platform-admin and org-admin REST APIs.
+- Authenticates requests against Supabase-issued JWTs.
+- Enforces Row-Level Security by setting `app.current_org_id` and `app.current_role` per transaction (`SET LOCAL`, never `SET SESSION` — PgBouncer transaction-pool mode requires it).
+- Coordinates Celery for background work: invoice generation, post-call MCP dispatch, materialized-view refresh, provider reconciliation.
+- Never participates in the real-time audio path.
+
+## Data plane — `apps/voice-worker`
+
+A Pipecat-based runtime that:
+
+- Accepts incoming WebRTC (LiveKit Cloud) and SIP (Plivo, Twilio, Elision) calls.
+- Resolves the pipeline + agent config + MCP bindings from the control plane at call start.
+- Streams audio through STT → LLM → TTS — or through a native STS provider in the tier-2 fast path.
+- Registers MCP `during-call` tools as Pipecat function-call handlers.
+- Drains SIGTERM cleanly so in-flight calls finish before pod termination.
+- Writes usage events to a Redis stream consumed by Celery for cost-ledger insertion.
+
+## Dedicated MCP executor — `apps/mcp-executor`
+
+A FastAPI service that:
+
+- Exposes `POST /invoke` for synchronous tool invocations. The voice-worker calls it for during-call tools; Celery calls it for pre- and post-call tools.
+- Routes to the right connector via `callintel_shared.mcp.registry`.
+- Enforces sandboxing — URL allowlist, timeouts, payload caps, per-org rate limits.
+- Writes an immutable row to `mcp_invocations` for every invocation, success or failure.
+
+## Web — `apps/web`
+
+Next.js 15 App Router. Server components for data fetch; route handlers for actions. The Supabase session lives in cookies; the BFF (`/api/*` Next route handlers) proxies to FastAPI with the user's JWT plus an internal service token for sensitive paths.
+
+## Persistence — self-hosted Supabase
+
+Postgres, GoTrue auth, Storage, and Realtime all run as part of CallIntel infrastructure — not Supabase Cloud — in every environment. **Supabase Studio** is enabled in dev and staging only.
+
+Schema split:
+
+- **Alembic** owns the CallIntel application schema (orgs, agents, calls, pipelines, ledgers, `mcp_*`, …).
+- **Supabase init scripts** own the Supabase-managed schemas (`auth`, `storage`, `realtime`, `_supabase`).
+
+## Multi-tenancy
+
+A single Postgres cluster serves every tenant. Isolation is enforced by Row-Level Security:
+
+- Every tenant-scoped table has RLS enabled.
+- Policies check `current_setting('app.current_org_id', true)::UUID`.
+- Platform admins escape via `current_setting('app.current_role', true) = 'platform_admin'`.
+- Every tenant-scoped endpoint ships with a cross-tenant integration test proving Org A cannot read Org B's data.
+
+## Cost ledger
+
+Two append-only ledgers:
+
+- `call_cost_ledger` — voice-call usage costs (STT, LLM, TTS, STS, telephony).
+- `mcp_invocations` — MCP tool invocation costs.
+
+Both are immutable (enforced by Postgres triggers). Materialized views aggregate per org per month for billing. Money is stored as `DECIMAL(18,8)` USD; INR is computed at query time from the `fx_rates` table.
+
+## Build phases at a glance
+
+- Phase 0 — Foundation (monorepo, Supabase Docker, CI)
+- Phase 1 — Schemas + RLS + seed
+- Phase 2A/2B — Platform-admin and org-admin APIs and web
+- Phase 2C/2D — Provider adapters and MCP connector library
+- Phase 3 — Voice runtime + MCP executor
+- Phase 4A–4D — Cost ledger, telephony, multilingual, MCP hardening
+- Phase 5 — Latency tuning, native STS tier, perf budget
+- Phase 6 — Billing, transcripts, observability
+- Phase 7 — Security, DR, compliance, launch
+
+See `docs/PHASE_PLAN.md` in the source repo for the canonical order and Definitions of Done.

@@ -1,0 +1,70 @@
+---
+title: "API keys"
+description: "Create, list, and revoke CallIntel API keys from the dashboard or the API."
+---
+
+API keys are long-lived `ci_sk_…` secrets that authenticate server-side calls.
+They are issued per org and inherit org-admin access.
+
+## Create a key
+
+**Dashboard:** **Settings → API keys → Create**. Give it a name (e.g.
+`production-backend`), then copy the secret.
+
+<Warning>
+  The full key is shown **once**, at creation time. CallIntel stores only a
+  hash — if you lose it, revoke it and create a new one.
+</Warning>
+
+**API:**
+
+```bash
+curl -X POST https://api.callintel.io/api/v1/orgs/$ORG_ID/api-keys \
+  -H "X-API-Key: $CALLINTEL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"production-backend"}'
+```
+
+The response includes the raw `key` (once) plus metadata:
+
+```json
+{
+  "id": "…",
+  "name": "production-backend",
+  "key": "ci_sk_live_…",
+  "created_at": "2026-06-02T08:00:00Z",
+  "last_used_at": null
+}
+```
+
+## List keys
+
+```bash
+curl https://api.callintel.io/api/v1/orgs/$ORG_ID/api-keys \
+  -H "X-API-Key: $CALLINTEL_API_KEY"
+```
+
+Returns key metadata only — never the secret. Each row shows `last_used_at` so
+you can spot stale keys.
+
+## Revoke a key
+
+```bash
+curl -X DELETE https://api.callintel.io/api/v1/orgs/$ORG_ID/api-keys/$KEY_ID \
+  -H "X-API-Key: $CALLINTEL_API_KEY"
+```
+
+Revocation is immediate — the next request with that key gets `401`.
+
+## Rotation
+
+1. Create a new key.
+2. Deploy it to your app.
+3. Confirm traffic on the new key (`last_used_at` updates).
+4. Revoke the old key.
+
+Because keys are independent, you can rotate with zero downtime.
+
+<Note>
+  Every key create and revoke is written to your org's audit log.
+</Note>

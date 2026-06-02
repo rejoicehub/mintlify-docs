@@ -1,0 +1,63 @@
+---
+title: "Billing & cost"
+description: "How CallIntel tracks cost in USD and renders invoices in your local currency."
+---
+
+CallIntel has no "credits" or pre-paid units. Every voice call and every tool invocation is measured at actual provider cost, marked up per your plan, and rolled up into a monthly invoice. Cost is captured in **high-precision USD** in an immutable ledger; the invoice currency (INR or USD) is decided by your plan and applied at render time.
+
+## How a call becomes a line item
+
+1. **Real-time capture.** As your call streams through STT, LLM, TTS (or STS), each provider's usage emits a usage event onto a Redis stream.
+2. **Ledger insertion.** A Celery worker drains the stream every few seconds, computes `actual_cost_usd` for the event, applies your markup, and writes a row to `call_cost_ledger`. The row is append-only — it cannot be updated or deleted.
+3. **MCP invocations.** Every tool call (during-call, pre-call, or post-call) lands in the `mcp_invocations` ledger. Failed invocations are written with `status='failed'` and `actual_cost_usd=0` unless the provider charged you anyway.
+4. **Monthly rollup.** Materialized views aggregate per org per month and feed your invoice.
+
+## What you see vs. what we store
+
+Org-facing dashboards and API endpoints expose **only** your billed amount in your chosen currency. They never expose the underlying provider cost, the markup percent, or the FX rate used. Those values exist in the ledger and are visible to platform admins for reconciliation, but the contract for org users is simple: the number you see is the number you pay.
+
+| Field shown to your org              | Field stored internally           |
+|--------------------------------------|-----------------------------------|
+| `billed_cost_inr` or `billed_cost_usd` | `actual_cost_usd`, `markup_applied_percent`, `fx_rate_used`, `billed_cost_inr` |
+
+## Plans and markup
+
+Pricing is resolved in this order, most specific first:
+
+1. A row in `pricing_rules` matching this org + provider + product.
+2. The `custom_markup_percent` on your organization.
+3. The `default_markup_percent` on your plan.
+
+Your plan also sets your billing currency, billing day, and any included usage allotments. Plan changes apply at the start of your next billing period — your current month is never re-priced.
+
+## FX rates
+
+If your invoice is in INR, every USD cost line is converted at the FX rate published in our `fx_rates` table on the **day the call was recorded**, not the day the invoice was rendered. This means a call from the 3rd of the month uses the 3rd's FX rate even if your invoice is generated on the 1st of the next month.
+
+We refresh FX rates daily from a market data feed. The seed baseline is 1 USD = ₹95.
+
+## Invoices
+
+- Generated on your billing day and emailed to org admins.
+- Available under **Settings → Billing → Invoices** as PDF + CSV line item export.
+- Razorpay (INR) and Stripe (USD) are the supported payment processors.
+- Disputed line items can be flagged in-product; platform support replies with the underlying ledger evidence.
+
+## Reading your usage in real time
+
+The dashboard's **Cost** tab shows your live billing-period total, broken down by:
+
+- Component (voice vs. tools)
+- Agent
+- Pipeline
+- Provider
+
+You can also pull this programmatically via the `/api/v1/orgs/{org_id}/cost/*` endpoints — see the API reference for shape.
+
+## What never happens
+
+- **Cost is never stored as a float.** Money is always `DECIMAL` — there is no rounding drift in the ledger.
+- **Ledger rows never change after they're written.** Refunds and reconciliations live in adjacent tables.
+- **You're never billed in a different currency than your plan specifies.** Mid-period currency switches require a plan change.
+
+For an internal deep-dive, see `docs/COST_TRACKING.md` in the source repo.

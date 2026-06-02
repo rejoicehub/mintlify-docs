@@ -1,47 +1,64 @@
 ---
 title: "Quickstart"
-description: "Begin with a guide on the fastest path to a successful outcome"
+description: "Sign up, pick a template, and place your first call in five minutes."
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
+This walkthrough takes you from a fresh account to a live test call. No infrastructure setup required — you'll use the hosted dashboard at https://platform.callintel.io.
 
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
+## Step 1: Sign up and join an organization
 
-## Prerequisites
+<AccordionGroup>
+  <Accordion icon="user-plus" title="Create your account">
+    Go to [https://platform.callintel.io/sign-up](https://platform.callintel.io/sign-up) and sign up with email or SSO. The first sign-in creates a personal organization automatically. If you've been invited to an existing org, accept the invite from your email.
+  </Accordion>
+  <Accordion icon="building" title="Verify your organization">
+    Open **Settings → Organization** and confirm the billing currency (INR or USD) and time zone. These affect how cost is displayed but never how it's stored — internally every cost is high-precision USD.
+  </Accordion>
+</AccordionGroup>
 
-Before you begin, you must have:
+## Step 2: Create an agent from a template
 
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
+<AccordionGroup>
+  <Accordion icon="copy" title="Pick a template">
+    Open **Agents → New agent → From template**. Templates ship with a pipeline (STT + LLM + TTS), a starter prompt, and a sensible set of MCP tool bindings. The **Receptionist** template is a good first stop.
+  </Accordion>
+  <Accordion icon="pen" title="Customize the prompt">
+    Edit the system prompt to match your business. You can swap the voice (TTS provider) and language without touching the underlying pipeline — those are platform-admin concerns.
+  </Accordion>
+  <Accordion icon="plug" title="Bind tools (optional)">
+    If your template uses Gmail or Calendar, open **Tools** and complete the OAuth dance for your workspace. Tool credentials are KMS-encrypted at rest.
+  </Accordion>
+</AccordionGroup>
 
-## Get started
+## Step 3: Place a test call
 
-<Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
+<AccordionGroup>
+  <Accordion icon="phone" title="Use the in-dashboard test surface">
+    From the agent page, click **Test call**. Your browser becomes a WebRTC client and connects to the voice-worker. You'll see the live transcript, tool invocations, and per-call cost stream as the conversation happens.
+  </Accordion>
+  <Accordion icon="phone-arrow-up-right" title="Or call a real phone">
+    Add a SIP trunk (Plivo, Twilio, or Elision) under **Telephony**, attach a phone number to your agent, and dial in. Outbound campaigns live under **Campaigns**.
+  </Accordion>
+</AccordionGroup>
 
-    ```bash
-    npm install your-package
-    ```
-  </Step>
-  <Step title="Configure">
-    Describe any setup or configuration needed before first use.
+## Next steps
 
-    ```bash
-    your-cli init
-    ```
-  </Step>
-  <Step title="Run it">
-    Show the first thing a user does to see it working.
+<CardGroup cols={2}>
+  <Card title="Core concepts" icon="diagram-project" href="/guides/core-concepts/architecture">
+    Understand the control plane, data plane, and MCP executor.
+  </Card>
+  <Card title="Build agents" icon="robot" href="/guides/core-concepts/agents">
+    Prompts, knowledge bases, tools, and lifecycle hooks.
+  </Card>
+  <Card title="API reference" icon="code" href="/api-reference/introduction">
+    Drive everything programmatically.
+  </Card>
+  <Card title="Billing" icon="wallet" href="/guides/organization/billing-and-credits">
+    How cost and invoicing work on CallIntel.
+  </Card>
+</CardGroup>
 
-    ```bash
-    your-cli start
-    ```
-  </Step>
-</Steps>
-
-<Tip>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
-
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
-</Tip>
+<Note>
+  Stuck? Email **support@callintel.io** or open an issue on
+  [GitHub](https://github.com/rejoicehub/callintel/issues).
+</Note>

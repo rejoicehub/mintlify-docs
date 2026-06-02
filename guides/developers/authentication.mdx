@@ -1,0 +1,76 @@
+---
+title: "Authentication"
+description: "How to authenticate to the CallIntel API with an API key or a session JWT."
+---
+
+Every request to the CallIntel API must be authenticated. There are two
+credential types — pick the one that matches where your code runs.
+
+## API keys (server-to-server)
+
+For backends, CI jobs, automations, and agents. An API key is a long-lived
+secret that starts with `ci_sk_`. Send it in the `X-API-Key` header:
+
+```bash
+curl https://api.callintel.io/api/v1/orgs/$ORG_ID/agents \
+  -H "X-API-Key: ci_sk_your_key_here"
+```
+
+API keys resolve to your org with org-admin access and are scoped by row-level
+security to your org's data only.
+
+<Warning>
+  Treat API keys like passwords. Never commit them, never ship them in
+  client-side bundles, and never put them in a browser. Use a session JWT for
+  anything that runs in the browser.
+</Warning>
+
+## Session JWTs (browser)
+
+When you relay a signed-in dashboard session, send the Supabase JWT as a bearer
+token:
+
+```bash
+curl https://api.callintel.io/api/v1/orgs/$ORG_ID/agents \
+  -H "Authorization: Bearer <jwt>"
+```
+
+If both headers are present, the bearer JWT wins.
+
+## With the SDKs
+
+Pass exactly one of `apiKey` / `token` (TypeScript) or `api_key` / `token`
+(Python). `orgId` / `org_id` is always required.
+
+<CodeGroup>
+```ts TypeScript
+import { CallIntelClient } from "@callintel/sdk";
+
+const callintel = new CallIntelClient({
+  apiKey: process.env.CALLINTEL_API_KEY!, // server-side
+  orgId: process.env.CALLINTEL_ORG_ID!,
+});
+```
+```python Python
+from callintel import CallIntelClient
+
+cli = CallIntelClient(
+    api_key="ci_sk_...",     # or token="<jwt>"
+    org_id="00000000-0000-...",
+)
+```
+</CodeGroup>
+
+## Where to get credentials
+
+- **`org_id`** — shown in the dashboard URL and under **Settings**.
+- **API key** — **Settings → API keys → Create**. The secret is shown
+  **once**; store it immediately. See [API keys](/guides/developers/api-keys).
+
+## Errors
+
+| Status | Meaning |
+|---|---|
+| `401 Unauthorized` | Missing/invalid/revoked credential. |
+| `403 Forbidden` | Authenticated, but the `org_id` in the path isn't yours. |
+| `429 Too Many Requests` | Rate limited — see [Rate limits](/guides/developers/rate-limits). |

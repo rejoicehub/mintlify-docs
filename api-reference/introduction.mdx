@@ -1,0 +1,128 @@
+---
+title: "API reference"
+description: "REST API for the CallIntel control plane."
+---
+
+The CallIntel control plane exposes a versioned REST API for everything you can do in the dashboard — and a few things you can't, like programmatically driving outbound campaigns.
+
+## Base URL
+
+```
+https://api.callintel.io/api/v1
+```
+
+For self-hosted deployments, the base URL is your `apps/api` ingress.
+
+## Authentication
+
+CallIntel accepts two credential types. If a request carries both, the JWT wins.
+
+### Option A — API key (recommended for backends)
+
+Issue a key from the dashboard at **Settings -> API keys**. The full key is shown exactly once; store it in your secrets manager.
+
+```bash
+curl https://api.callintel.io/api/v1/orgs/$ORG_ID/agents \
+  -H "X-API-Key: ci_sk_********"
+```
+
+Keys are org-scoped — they can only see and modify the org they were issued for. Revoke from the same dashboard page; revocation takes effect within seconds.
+
+### Option B — User access token (browser apps)
+
+Sign in via Supabase Auth (the dashboard does this for you) and pass the access token as a bearer:
+
+```bash
+curl https://api.callintel.io/api/v1/orgs/$ORG_ID/agents \
+  -H "Authorization: Bearer $JWT"
+```
+
+The token's `sub` claim identifies the user; org membership and role are resolved server-side from `org_members`.
+
+## Tenancy
+
+Every public endpoint is rooted at `/api/v1/orgs/{org_id}/`. The server sets `app.current_org_id` per transaction and Row-Level Security policies do the rest. Attempting to read another org's data returns `404`, never `403` — we don't leak the existence of other tenants.
+
+## Webhooks
+
+Outbound webhooks (call lifecycle, outcomes, MCP invocations) are signed with HMAC-SHA256 over the raw request body using your org's webhook secret. The signature is sent in the `X-CallIntel-Signature` header; the timestamp in `X-CallIntel-Timestamp`. Reject any request older than five minutes to mitigate replay.
+
+See the **Webhooks** tab for event shapes and verification examples.
+
+## Errors
+
+Errors are JSON with a stable shape:
+
+```json
+{
+  "error": {
+    "code": "agent_not_found",
+    "message": "Agent does not exist or is not visible to this org.",
+    "request_id": "req_01J8…"
+  }
+}
+```
+
+The `request_id` is the value you'll be asked for in support. Codes are documented per endpoint.
+
+## OpenAPI specification
+
+A machine-readable OpenAPI 3.1 spec is published with every release at [`/api-reference/openapi.json`](/api-reference/openapi.json) — Mintlify renders the endpoint pages directly from it. Regenerate locally with:
+
+```bash
+make docs-openapi
+```
+
+The script filters out platform-admin endpoints and emits only the customer-facing surface (everything tagged `public_api`, which today is every `/api/v1/orgs/{org_id}/...` route).
+
+## Rate limits
+
+| Credential | Default cap |
+|---|---|
+| API key | **60 requests / minute** per key |
+| User JWT | **300 requests / minute** per user |
+| Anonymous | 30 / minute per IP (only health checks and auth) |
+
+Every response carries:
+
+- `X-RateLimit-Limit` — the bucket cap
+- `X-RateLimit-Remaining` — calls left in the current 60-second window
+
+When you exceed the cap you get `429 Too Many Requests` with a `Retry-After` header and a JSON body:
+
+```json
+{
+  "detail": "rate limit exceeded",
+  "limit": 60,
+  "retry_after_seconds": 23
+}
+```
+
+Some endpoints have stricter per-route caps (test-call invocations, OAuth flows). When that's the case, the endpoint page documents the cap explicitly.
+
+Need a higher limit? Email `support@callintel.io` with your org id and expected RPS — we can lift caps for paid plans.
+
+## Versioning
+
+The major version is in the URL (`/api/v1`). Breaking changes ship as `/api/v2` with a deprecation timeline of at least six months. Backwards-compatible additions (new fields, new endpoints) ship in-place — clients should ignore unknown fields.
+
+## SDKs
+
+We don't ship hand-crafted SDKs yet. Generate one from the OpenAPI spec in seconds:
+
+**TypeScript**
+
+```bash
+npx openapi-typescript https://api.callintel.io/api-reference/openapi.json \
+  -o callintel.d.ts
+```
+
+**Python**
+
+```bash
+pip install openapi-python-client
+openapi-python-client generate \
+  --url https://api.callintel.io/api-reference/openapi.json
+```
+
+Native SDKs (`@callintel/sdk` for TypeScript, `pip install callintel` for Python) ship in v1.1.

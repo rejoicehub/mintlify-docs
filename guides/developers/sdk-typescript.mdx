@@ -1,0 +1,120 @@
+---
+title: "TypeScript SDK"
+description: "@callintel/sdk — the official TypeScript/JavaScript client for the CallIntel API."
+---
+
+`@callintel/sdk` is a thin, hand-written wrapper around `fetch`. It works in
+Node 18+ and modern browsers, and has **no runtime dependencies**.
+
+## Install
+
+<CodeGroup>
+```bash npm
+npm install @callintel/sdk
+```
+```bash pnpm
+pnpm add @callintel/sdk
+```
+```bash yarn
+yarn add @callintel/sdk
+```
+</CodeGroup>
+
+## Quickstart
+
+```ts
+import { CallIntelClient } from "@callintel/sdk";
+
+const callintel = new CallIntelClient({
+  apiKey: process.env.CALLINTEL_API_KEY!,
+  orgId: process.env.CALLINTEL_ORG_ID!,
+  // baseUrl: "https://api.callintel.io", // optional override
+  // timeoutMs: 30_000,                   // optional
+  // retries: 3,                          // optional
+});
+
+const agents = await callintel.agents.list();
+
+const call = await callintel.calls.placePhoneCall({
+  agentId: agents[0].id,
+  toNumber: "+15551234567",
+});
+console.log("Started call", call.call_id);
+```
+
+## Errors
+
+```ts
+import { CallIntelApiError } from "@callintel/sdk";
+
+try {
+  await callintel.agents.get("missing");
+} catch (err) {
+  if (err instanceof CallIntelApiError) {
+    console.error(err.status, err.body, err.requestId);
+  }
+}
+```
+
+## Stream live call events
+
+```ts
+import { iterateCallEvents } from "@callintel/sdk";
+
+const stream = iterateCallEvents("https://api.callintel.io", orgId, callId, {
+  apiKey: process.env.CALLINTEL_API_KEY,
+});
+
+for await (const ev of stream) {
+  if (ev.event === "transcript") console.log(ev.data);
+  if (ev.event === "end") break;
+}
+```
+
+Event names: `connected`, `transcript`, `status`, `mcp_invocation`, `end`,
+`timeout`, `not_found`. Terminal events close the iterator automatically.
+
+## Verify webhooks
+
+```ts
+import express from "express";
+import { verifyWebhookSignature } from "@callintel/sdk";
+
+app.post("/callintel/webhook", express.raw({ type: "*/*" }), async (req, res) => {
+  const ok = await verifyWebhookSignature(
+    req.body.toString(),
+    req.header("X-CallIntel-Signature") ?? null,
+    process.env.WEBHOOK_SECRET!,
+  );
+  if (!ok) return res.status(401).end();
+  // Trust the body now.
+  res.status(200).end();
+});
+```
+
+Constant-time HMAC-SHA256 with a 5-minute replay window. Works in Node 18+,
+Bun, Deno, Cloudflare Workers, and browsers.
+
+## Retries & timeouts
+
+Transient failures (`408`, `425`, `429`, `5xx`) retry with exponential backoff.
+Override per call:
+
+```ts
+await callintel.calls.placePhoneCall(
+  { agentId, toNumber: "+15551234567" },
+  { retries: 0, timeoutMs: 10_000 }, // exactly-once: disable retry on POST
+);
+```
+
+<Warning>
+  The client retries transient failures on all methods, including POSTs.
+  For exactly-once side effects like placing a call, pass `retries: 0` and
+  handle retries yourself until [idempotency keys](/guides/developers/errors)
+  land.
+</Warning>
+
+## Reference
+
+- npm: [`@callintel/sdk`](https://www.npmjs.com/package/@callintel/sdk)
+- Source: [`packages/sdk-ts`](https://github.com/rejoicehub/callintel/tree/main/packages/sdk-ts)

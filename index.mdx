@@ -1,20 +1,160 @@
 ---
-title: "Introduction"
-description: "Welcome to your project"
+title: "CallIntel"
+description: "Multi-tenant voice AI platform. Build voice agents, run campaigns, and monitor cost and quality in real time."
 ---
 
-Write a short description of your product here. What it does, who it's for, and what they can accomplish with it.
+<img
+  style={{ borderRadius: "0.5rem" }}
+  src="/images/home.webp"
+  alt="CallIntel Platform"
+/>
 
-<Tip>
-  Ready to make this your own? Start by editing this page. Update your `docs.json` file to customize your site. Then fill out the [Quickstart](/quickstart) page.
-</Tip>
+# Welcome to CallIntel
 
-<Card title="Quickstart" icon="rocket" href="/quickstart">
-  This card links to the quickstart page in your project.
+**Multi-tenant voice AI for modern teams.**
+
+CallIntel is a multi-tenant voice AI platform. Build voice agents, run campaigns, monitor cost and quality — without operating a stack of providers yourself. Platform admins define voice pipelines (STT + LLM + TTS + telephony) and a catalog of MCP tool connectors; org admins compose agents that combine those pipelines with their own connector bindings.
+
+**Built for:**
+- Customer service automation
+- Outbound sales and lead qualification
+- Inbound call deflection and routing
+- Workflow automation via MCP tools
+- Multilingual and code-switching conversations
+
+## Platform Features
+
+<CardGroup cols={2}>
+  <Card title="Voice Agents" icon="brain" href="/guides/core-concepts/agents">
+    Compose agents from platform-defined pipelines. Pin a system prompt, plug in tools, ship in minutes.
+  </Card>
+  <Card title="Call Management" icon="phone" href="/guides/core-concepts/calling">
+    Inbound and outbound calls over WebRTC (LiveKit) and SIP (Plivo, Twilio, Elision). Real-time routing, recording, and live transcript.
+  </Card>
+  <Card title="MCP Tool Connectors" icon="plug" href="/guides/integrations/overview">
+    Give agents tools — Gmail, Calendar, CRMs, SMS providers, custom HTTP — through the Model Context Protocol.
+  </Card>
+  <Card title="Dashboards & Analytics" icon="chart-line" href="/guides/admin/super-admin-dashboard">
+    Platform-admin and org-admin dashboards. Live calls, transcripts, outcomes, and cost down to the call.
+  </Card>
+  <Card title="Multilingual" icon="waveform" href="/guides/integrations/ai-models/overview">
+    STT, LLM, and TTS providers selected per pipeline. Code-switching across 50+ languages.
+  </Card>
+  <Card title="Transparent Billing" icon="credit-card" href="/guides/organization/billing-and-credits">
+    High-precision USD cost ledger, INR or USD invoices, predictable per-call billing.
+  </Card>
+</CardGroup>
+
+## Start Building in Minutes
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/guides/getting-started/quickstart">
+    Sign up, pick a template, create an agent, and place your first test call in five minutes.
+  </Card>
+  <Card title="Local Development" icon="docker" href="/guides/getting-started/docker-setup">
+    Run the full stack locally with Docker — Supabase, Redis, FastAPI, voice-worker, and the dashboard.
+  </Card>
+  <Card title="Configuration" icon="sliders" href="/guides/getting-started/configuration">
+    Environment variables, secrets, and provider credentials for self-hosting.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference/introduction">
+    REST and webhook reference for building against the CallIntel control plane.
+  </Card>
+</CardGroup>
+
+---
+
+## For Different Roles
+
+<CardGroup cols={3}>
+  <Card title="Platform Admins" icon="shield" href="/guides/admin/super-admin-dashboard">
+    Define pipelines, providers, MCP connector catalog, plans, and pricing rules.
+  </Card>
+  <Card title="Organization Admins" icon="building" href="/guides/organization/org-admin-dashboard">
+    Create agents, bind tool connectors, run campaigns, and watch live calls.
+  </Card>
+  <Card title="Developers" icon="code" href="/api-reference/introduction">
+    Build integrations, place programmatic calls, and consume webhook events.
+  </Card>
+</CardGroup>
+
+---
+
+## How It Works
+
+CallIntel splits into a **control plane** and a **data plane**:
+
+| Component                | Purpose                                                              |
+|--------------------------|----------------------------------------------------------------------|
+| **apps/api** (FastAPI)   | Control plane — admin APIs, RLS-enforced multi-tenancy, Celery work  |
+| **apps/voice-worker**    | Data plane — Pipecat-driven STT to LLM to TTS pipelines and STS      |
+| **apps/mcp-executor**    | Dedicated MCP runtime — sandboxed tool invocations, ledger writes    |
+| **apps/web**             | Next.js 15 dashboard — platform-admin and org-admin surfaces         |
+| **Supabase (self-hosted)** | Postgres, GoTrue auth, object storage, realtime                    |
+
+<Card title="Explore the Architecture" icon="diagram-project" href="/guides/core-concepts/architecture">
+  Deep dive into the control plane, data plane, MCP executor, and how everything talks.
 </Card>
-<Card title="Components" icon="puzzle-piece" href="https://mintlify.com/docs/components">
-  Add cards, callouts, steps, tabs, and more to design and structure your pages.
-</Card>
-<Card title="Settings" icon="gear" href="https://mintlify.com/docs/organize/settings">
-  Set your site name, branding, and navigation in the `docs.json` file.
-</Card>
+
+---
+
+## What's Included
+
+<CardGroup cols={2}>
+  <Card title="Agent templates" icon="check">
+    Ready-to-clone agents for common use cases — receptionist, qualifier, outbound campaign.
+  </Card>
+  <Card title="Live test-call UI" icon="check">
+    Dial an agent from the dashboard and watch transcript, tool calls, and cost in real time.
+  </Card>
+  <Card title="Cost transparency" icon="check">
+    Every call and every tool invocation lands in an immutable USD ledger.
+  </Card>
+  <Card title="Multi-region" icon="check">
+    Deployed in ap-south-1 primary, with eu-west-1 and us-east-1 secondaries.
+  </Card>
+  <Card title="Audit logs" icon="check">
+    Every platform-admin write is recorded for compliance review.
+  </Card>
+  <Card title="Webhooks" icon="check">
+    Signed webhook events for call lifecycle, outcomes, and tool invocations.
+  </Card>
+</CardGroup>
+
+---
+
+## Next Steps
+
+<Steps>
+  <Step title="Create your first agent">
+    Follow the <a href="/guides/core-concepts/agents">agent setup guide</a> to build a voice agent in minutes.
+  </Step>
+  <Step title="Place a test call">
+    Use the <a href="/guides/core-concepts/calling">test-call surface</a> to dial your agent from the dashboard.
+  </Step>
+  <Step title="Bind tool connectors">
+    Wire up <a href="/guides/integrations/overview">MCP connectors</a> so your agent can take action.
+  </Step>
+  <Step title="Read the API docs">
+    Drive everything programmatically via the <a href="/api-reference/introduction">REST API</a>.
+  </Step>
+</Steps>
+
+---
+
+## Need Help?
+
+<CardGroup cols={2}>
+  <Card title="Documentation" icon="book" href="/">
+    Browse guides for every feature.
+  </Card>
+  <Card title="GitHub Discussions" icon="github" href="https://github.com/rejoicehub/callintel/discussions">
+    Ask questions and share patterns.
+  </Card>
+  <Card title="GitHub Issues" icon="github" href="https://github.com/rejoicehub/callintel/issues">
+    Report bugs or request features.
+  </Card>
+  <Card title="Email Support" icon="envelope" href="mailto:support@callintel.io">
+    Reach the support team.
+  </Card>
+</CardGroup>
